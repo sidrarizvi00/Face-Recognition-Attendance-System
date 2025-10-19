@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Overall Attendance</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="container my-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Overall Attendance</h4>
+    <div class="input-group" style="width:280px;">
+      <span class="input-group-text">Alert below %</span>
+      <input type="number" class="form-control" id="threshold" min="0" max="100" value="75">
+      <button class="btn btn-danger" id="alertBtn">Alert</button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Student ID</th>
+          <th>Name</th>
+          {% for s in subjects %}
+            <th>{{ s }} %</th>
+          {% endfor %}
+          <th>Overall %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.name }}</td>
+            {% for s in subjects %}
+              <td>{{ r.per_subject.get(s, 0) }}</td>
+            {% endfor %}
+            <td><strong>{{ r.overall_pct }}</strong></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <a class="btn btn-outline-secondary" href="/">Back</a>
+</div>
+<script>
+const alertBtn = document.getElementById('alertBtn');
+alertBtn?.addEventListener('click', async () => {
+  const threshold = document.getElementById('threshold').value || '75';
+  const fd = new FormData();
+  fd.append('threshold', threshold);
+  const res = await fetch('/send_alerts', { method: 'POST', body: fd });
+  const j = await res.json();
+    const sentList = (j.sent || []).map(x => `  - ${x.name} <${x.email}>`).join('\n') || '  (none)';
+    const skippedList = (j.skipped || []).map(x => `  - ${x.name} <${x.email}>: ${x.reason||'unknown'}`).join('\n') || '  (none)';
+    const msg = [
+      `Alerts attempted.`,
+      `Sent: ${j.sent?.length||0}`,
+      sentList,
+      `Skipped: ${j.skipped?.length||0}`,
+      skippedList
+    ].join('\n');
+    alert(msg);
+});
+</script>
+</body>
+</html>

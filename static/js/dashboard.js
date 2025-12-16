@@ -30,10 +30,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // poll until progress==100 or not running
     const t = setInterval(async () => {
       const s = await pollStatus();
-      if (s && s.progress >= 100) {
+      if (!s) return;
+      if (!s.running || s.progress >= 100) {
         clearInterval(t);
         trainBtn.disabled = false;
-        alert("Training completed");
+        const msg = s.message || (s.progress >= 100 ? "Training completed" : "Training finished");
+        alert(msg);
       }
     }, 1500);
   });
